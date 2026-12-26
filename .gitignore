@@ -1,0 +1,17 @@
+# Never commit API keys or local secrets to Git
+.env
+
+# Python virtual environments and bytecode caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Local persisted vector database (regenerate via /ingest in each environment)
+chroma_db/
+
+# macOS Finder metadata files
+.DS_Store
+
+commands.txt

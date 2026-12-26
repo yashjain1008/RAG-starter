@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'" />
+  <title>RAG Starter — Knowledge Base &amp; Query</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h7' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='21' r='2.5' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css?v=1" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M5 7h14M5 12h10M5 17h6" />
+            <circle cx="17.5" cy="17" r="2.2" />
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">RAG Starter</h1>
+          <p class="brand-subtitle">Gemini &middot; LangGraph &middot; ChromaDB</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="health-pill" class="status-pill status-loading" title="Click to refresh backend status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="health-pill-text">Connecting&hellip;</span>
+        </button>
+
+        <button type="button" id="api-key-toggle" class="icon-btn" aria-expanded="false" aria-controls="api-key-drawer" title="Configure X-API-Key header">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="15" r="4" />
+            <path d="M10.85 12.15 19 4m-3 3 2 2m-4.5-.5 1.5 1.5" />
+          </svg>
+          <span id="api-key-label" class="btn-label">API Key</span>
+        </button>
+
+        <button type="button" id="theme-toggle" class="icon-btn" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+          </svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+          </svg>
+        </button>
+
+        <a href="/docs" target="_blank" rel="noopener noreferrer" class="icon-btn link-btn" title="Open FastAPI Swagger documentation">
+          <span class="btn-label">API Docs</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7M9 7h8v8" />
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- Collapsible API Key Drawer -->
+    <section id="api-key-drawer" class="drawer" hidden aria-label="API Key Configuration">
+      <form id="api-key-form" class="drawer-inner" novalidate>
+        <div class="drawer-copy">
+          <label for="api-key-input" class="drawer-title">X-API-Key Header (Optional)</label>
+          <p class="muted small">Required only if <code>APP_API_KEY</code> is set in <code>.env</code>. Stored only in this browser tab (<code>sessionStorage</code>).</p>
+        </div>
+        <div class="drawer-controls">
+          <div class="password-wrap">
+            <input id="api-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Leave blank for open local dev" />
+            <button type="button" id="api-key-visibility" class="subtle-icon-btn" aria-label="Show API key" title="Show/hide API key">Show</button>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save</button>
+          <button type="button" id="api-key-clear" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+      </form>
+      <p id="api-key-hint" class="drawer-hint small" hidden></p>
+    </section>
+
+    <!-- Offline / Error Banner -->
+    <div id="offline-banner" class="banner banner-error" hidden role="alert">
+      <span id="offline-banner-text">Cannot reach the backend API. Make sure FastAPI is running.</span>
+      <button type="button" id="offline-retry-btn" class="btn btn-sm btn-ghost">Retry</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Upload, Knowledge Base & Server Info -->
+      <aside class="sidebar" aria-label="Knowledge base management">
+        <!-- Upload Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Upload Documents</h2>
+            <span class="badge badge-neutral">.pdf .txt .md</span>
+          </div>
+
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload PDF, TXT, or Markdown files by clicking or dragging them here">
+            <input id="file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" multiple hidden />
+            <svg class="dropzone-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+            <p class="dropzone-primary">Drop files here or <span class="accent-link">browse</span></p>
+            <p class="dropzone-meta">Server limit (default 10&nbsp;MB, max 50&nbsp;MB). Text PDFs only.</p>
+          </div>
+
+          <ul id="upload-queue" class="upload-queue" aria-live="polite" aria-label="Upload status"></ul>
+        </section>
+
+        <!-- Knowledge Base Card -->
+        <section class="card card-grow">
+          <div class="card-header">
+            <h2 class="card-title">Knowledge Base</h2>
+            <div class="card-header-actions">
+              <span id="kb-count-badge" class="badge badge-neutral">0 docs</span>
+              <button type="button" id="refresh-health-btn" class="subtle-icon-btn" title="Refresh chunk count from server" aria-label="Refresh chunk count from server">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                  <path d="M21 3v5h-5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p class="muted tiny kb-note">
+            Lists documents uploaded or cited in this browser. Total vector chunks come live from <code>/health</code>.
+          </p>
+
+          <div id="kb-mismatch-banner" class="inline-notice" hidden>
+            <span>Server reports 0 chunks. Your database may have been reset.</span>
+            <button type="button" id="clear-local-docs-btn" class="link-action">Clear list</button>
+          </div>
+
+          <div id="doc-search-wrap" class="search-wrap" hidden>
+            <input id="doc-search-input" type="search" placeholder="Filter by filename or doc ID..." aria-label="Filter known documents" />
+          </div>
+
+          <ul id="doc-list" class="doc-list" aria-label="Indexed documents known to this browser"></ul>
+
+          <div id="doc-empty-state" class="empty-mini">
+            No documents tracked in this browser yet. Upload a file above to index it.
+          </div>
+
+          <!-- Manual doc_id action for docs uploaded via Swagger/curl -->
+          <details class="manual-doc-details">
+            <summary>Target a doc ID manually</summary>
+            <form id="manual-doc-form" class="manual-doc-form" novalidate>
+              <label for="manual-doc-input" class="sr-only">Document ID</label>
+              <input id="manual-doc-input" type="text" maxlength="64" spellcheck="false" autocomplete="off" placeholder="e.g. 9f1c2a3b4d5e6f70" />
+              <div class="manual-doc-actions">
+                <button type="button" id="manual-filter-btn" class="btn btn-sm btn-ghost">Filter</button>
+                <button type="button" id="manual-delete-btn" class="btn btn-sm btn-danger-ghost">Delete</button>
+              </div>
+              <p id="manual-doc-error" class="field-error" hidden></p>
+            </form>
+          </details>
+        </section>
+
+        <!-- Runtime Diagnostics Strip -->
+        <section class="card card-compact" aria-label="Backend diagnostics">
+          <dl class="diag-grid">
+            <div>
+              <dt>Chunks</dt>
+              <dd id="diag-chunks">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Collection</dt>
+              <dd id="diag-collection" class="truncate">&mdash;</dd>
+            </div>
+            <div>
+              <dt>LLM</dt>
+              <dd id="diag-llm" class="truncate">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Embeddings</dt>
+              <dd id="diag-embed" class="truncate">&mdash;</dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
+
+      <!-- Right Main Panel: Ask & Results -->
+      <section class="chat-panel card" aria-label="Ask questions">
+        <div class="chat-header">
+          <div>
+            <h2 class="card-title">Ask Your Knowledge Base</h2>
+            <p class="muted tiny">Answers are strictly grounded in retrieved chunks with source citations.</p>
+          </div>
+          <button type="button" id="clear-chat-btn" class="btn btn-sm btn-ghost" hidden>Clear history</button>
+        </div>
+
+        <div id="chat-stream" class="chat-stream" aria-live="polite">
+          <div id="chat-empty-state" class="chat-empty">
+            <div class="chat-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
+                <path d="M8 9h8M8 13h5" />
+              </svg>
+            </div>
+            <h3 id="chat-empty-title">Ready to search your documents</h3>
+            <p id="chat-empty-subtitle" class="muted">
+              Ask a natural-language question below to retrieve matching chunks and generate a grounded answer.
+            </p>
+            <div class="tip-row" id="chat-tips">
+              <button type="button" class="tip-chip" data-prompt="Summarize the key points from the uploaded documents.">Summarize key points</button>
+              <button type="button" class="tip-chip" data-prompt="What policies or rules are mentioned?">Check policies &amp; rules</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Composer -->
+        <form id="query-form" class="composer" novalidate>
+          <div class="composer-toolbar">
+            <div class="toolbar-group">
+              <label for="filter-doc-select" class="toolbar-label">Scope</label>
+              <select id="filter-doc-select" aria-label="Filter query to a single document">
+                <option value="">All documents</option>
+              </select>
+            </div>
+
+            <div class="toolbar-group">
+              <label for="top-k-select" class="toolbar-label">Top-K</label>
+              <select id="top-k-select" aria-label="Number of chunks to retrieve">
+                <option value="">Default</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
+            </div>
+
+            <span id="active-filter-chip" class="filter-chip" hidden>
+              <span id="active-filter-text"></span>
+              <button type="button" id="clear-filter-btn" aria-label="Clear document filter" title="Clear document filter">&times;</button>
+            </span>
+          </div>
+
+          <div class="composer-input-row">
+            <label for="question-input" class="sr-only">Your question</label>
+            <textarea
+              id="question-input"
+              rows="1"
+              maxlength="1000"
+              placeholder="Ask a question about your uploaded documents... (Enter to send, Shift+Enter for new line)"
+            ></textarea>
+            <button type="submit" id="ask-btn" class="btn btn-primary">
+              <span id="ask-btn-label">Ask</span>
+            </button>
+            <button type="button" id="stop-btn" class="btn btn-danger-ghost" hidden>Stop</button>
+          </div>
+
+          <div class="composer-footer">
+            <span id="query-error" class="field-error" role="alert"></span>
+            <span id="char-counter" class="muted tiny">0 / 1000</span>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/static/app.js?v=1" defer></script>
+</body>
+</html>

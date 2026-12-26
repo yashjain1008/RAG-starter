@@ -1,0 +1,33 @@
+# FastAPI: High-performance async Python web framework with automatic OpenAPI/Swagger docs.
+fastapi>=0.115.0,<1.0.0
+
+# Uvicorn: Lightning-fast ASGI web server used to run FastAPI in development and production.
+uvicorn[standard]>=0.32.0,<1.0.0
+
+# Pydantic Settings: Reads and validates .env configuration using strict Python type hints.
+pydantic-settings>=2.6.0,<3.0.0
+
+# LangChain Core: Base abstractions (Document, Messages, Embeddings interface) shared across LangChain.
+langchain-core>=1.0.0,<2.0.0
+
+# LangChain Google GenAI (>=4.2.4 required for proper batch embedding with gemini-embedding-2).
+langchain-google-genai>=4.2.4,<5.0.0
+
+# LangGraph: Stateful graph orchestration engine for deterministic and agentic AI workflows.
+langgraph>=1.0.0,<2.0.0
+
+# LangChain Text Splitters: Smart chunking algorithms (e.g., RecursiveCharacterTextSplitter).
+langchain-text-splitters>=1.0.0,<2.0.0
+
+# LangChain Chroma & ChromaDB: Embedded persistent vector database with HNSW cosine indexing.
+langchain-chroma>=1.1.0,<2.0.0
+chromadb>=1.5.0,<2.0.0
+
+# PyPDF: Pure-Python PDF parser for extracting text page-by-page in memory without OS binaries.
+pypdf>=5.1.0,<6.0.0
+
+# Python-Multipart: Required by FastAPI to parse multipart/form-data file uploads.
+python-multipart>=0.0.17,<1.0.0
+
+# SlowAPI: Lightweight rate-limiting middleware for FastAPI to protect LLM quotas from abuse.
+slowapi>=0.1.9,<1.0.0
