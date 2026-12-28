@@ -58,9 +58,11 @@ rag-starter/
 │       ├── styles.css
 │       └── app.js
 ├── sample_docs/
-│   └── company_policy.md # Sample document to upload and test
+│   ├── company_policy.md # Sample document to upload and test
+│   └── test_injection.md # Sample prompt-injection test document
 ├── .env.example          # Environment variable template (copy to .env)
 ├── .gitignore
+├── LICENSE               # MIT License
 └── requirements.txt      # Python dependencies
 ```
 
@@ -79,8 +81,8 @@ rag-starter/
 
 ### 1. Clone the repository
 ```bash
-git clone <your-repo-url>
-cd rag-starter
+git clone https://github.com/yashjain1008/RAG-starter.git
+cd RAG-starter
 ```
 
 ### 2. Create and activate a virtual environment
@@ -264,3 +266,9 @@ pip install -r requirements.txt
 - **Dimension mismatch error after changing `EMBEDDING_DIMENSIONS`:** Delete `./chroma_db` and re-upload your documents.
 - **PDF rejected with `No extractable text found`:** The PDF is likely scanned/image-only and requires OCR before ingestion.
 - **Every query returns the fallback message:** Confirm `/health` shows `total_chunks > 0`, or try lowering `MIN_SIMILARITY_SCORE` slightly in `.env`.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
